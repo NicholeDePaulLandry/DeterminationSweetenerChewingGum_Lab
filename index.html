@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab: Sweetener in Gum</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Apply Cambria Font Globally */
+        body, input, textarea, select, button {
+            font-family: Cambria, "Times New Roman", serif !important;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; color: black; }
+            .page-break { page-break-before: always; }
+            #landing-screen { display: none !important; }
+            #lab-report { display: block !important; }
+            /* Force all tabs to display when printing */
+            .tab-content { display: block !important; border-bottom: 1px solid #ccc; margin-bottom: 20px; page-break-inside: avoid; } 
+            #tabs-nav, #tab-footer-nav { display: none !important; } 
+            input, textarea, select { border: 1px solid #ccc; }
+            /* Hide virtual lab specific elements in print */
+            #virtual-lab-area, #virtual-data-source, #virtual-data-source-part2, #virtual-data-source-part3 { display: none !important; }
+        }
+        
+        /* Updated Sizes for Larger Text */
+        .railroad-box { display: flex; align-items: center; border: 2px solid #4b5563; border-radius: 0.5rem; overflow: hidden; background: white; width: fit-content; }
+        .rr-col { display: flex; flex-direction: column; min-width: 180px; border-right: 2px solid #4b5563; }
+        .rr-col:last-child { border-right: none; }
+        .rr-cell { height: 5rem; display: flex; align-items: center; justify-content: center; padding: 0.5rem; } 
+        .rr-top { border-bottom: 2px solid #4b5563; }
+        
+        .rr-input { width: 100%; text-align: center; font-weight: bold; border: 1px solid #e5e7eb; border-radius: 0.25rem; font-size: 1.25rem; height: 3rem; }
+        .rr-unit { width: 60px; font-size: 1rem; background-color: #fef3c7; border: 1px solid #d1d5db; margin-left: 4px; text-align: center; height: 3rem; }
+        .rr-label { width: 80px; font-size: 1rem; background-color: #f3f4f6; border: 1px solid #d1d5db; margin-left: 4px; text-align: center; height: 3rem; }
+        
+        .tab-btn.active { background-color: #1e40af; color: white; border-color: #1e40af; }
+        .tab-btn { background-color: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; }
+        
+        /* Generic Input Sizing */
+        input[type="text"], input[type="number"], textarea, select {
+            font-size: 1.25rem; 
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 text-xl"> 
+
+    <!-- LANDING SCREEN -->
+    <div id="landing-screen" class="min-h-screen flex flex-col justify-center items-center bg-blue-900 text-white p-4">
+        <div class="bg-white text-gray-800 rounded-xl shadow-2xl p-8 text-center max-w-5xl w-full">
+            <h1 class="text-4xl md:text-5xl font-bold text-blue-900 mb-8">Determination of Sweetener in Chewing Gum</h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <button onclick="enterLab('virtual')" class="p-8 border-2 border-purple-200 bg-purple-50 rounded-xl hover:bg-purple-100 transition">
+                    <i class="fa-solid fa-laptop-code text-5xl text-purple-600 mb-4"></i>
+                    <h3 class="text-2xl font-bold text-purple-800">Virtual Lab</h3>
+                    <p class="text-base text-gray-600">Simulate data collection</p>
+                </button>
+                <button onclick="enterLab('inperson')" class="p-8 border-2 border-green-200 bg-green-50 rounded-xl hover:bg-green-100 transition">
+                    <i class="fa-solid fa-scale-balanced text-5xl text-green-600 mb-4"></i>
+                    <h3 class="text-2xl font-bold text-green-800">In-Person Lab</h3>
+                    <p class="text-base text-gray-600">Enter your own data</p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LAB REPORT CONTAINER -->
+    <div id="lab-report" class="hidden max-w-7xl mx-auto p-4 md:p-8">
+        
+        <!-- Header -->
+        <div class="bg-blue-800 text-white p-6 rounded-t-lg shadow-lg flex flex-col md:flex-row justify-between items-center gap-4 no-print">
+            <div>
+                <h1 class="text-3xl font-bold">🧪 Lab Notebook</h1>
+                <span id="mode-badge" class="bg-blue-600 px-3 py-1 rounded text-sm uppercase font-bold">Mode</span>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="location.reload()" class="text-base bg-blue-700 px-4 py-2 rounded hover:bg-blue-600 transition">Switch Mode</button>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div id="tabs-nav" class="bg-white border-b border-gray-200 p-3 flex flex-wrap gap-3 justify-center no-print sticky top-0 z-10 shadow-sm">
+            <button onclick="switchTab('tab-intro')" class="tab-btn px-6 py-3 rounded-t-lg font-bold text-base transition" id="btn-tab-intro">Student Info</button>
+            <button onclick="switchTab('tab-part1')" class="tab-btn px-6 py-3 rounded-t-lg font-bold text-base transition" id="btn-tab-part1">Pre-Lab</button>
+            <button onclick="switchTab('tab-part2')" class="tab-btn px-6 py-3 rounded-t-lg font-bold text-base transition" id="btn-tab-part2">Hypothesis, Variables, and Observations</button>
+            <button onclick="switchTab('tab-part3')" class="tab-btn px-6 py-3 rounded-t-lg font-bold text-base transition" id="btn-tab-part3">Collection of Data</button>
+            <button onclick="switchTab('tab-part4')" class="tab-btn px-6 py-3 rounded-t-lg font-bold text-base transition" id="btn-tab-part4">Calculations</button>
+            <button onclick="switchTab('tab-part5')" class="tab-btn px-6 py-3 rounded-t-lg font-bold text-base transition" id="btn-tab-part5">Analysis</button>
+        </div>
+
+        <!-- Tab Content Area -->
+        <div class="bg-white p-8 rounded-b-lg shadow-md min-h-[600px]">
+            
+            <!-- TAB: Student Info -->
+            <div id="tab-intro" class="tab-content">
+                <h2 class="text-2xl font-bold text-gray-800 border-b pb-3 mb-6">Student Information</h2>
+                
+                <div class="mb-8 p-6 bg-blue-50 text-blue-800 rounded border border-blue-200 text-xl no-print">
+                    <p class="font-bold mb-2 text-2xl"><i class="fa-solid fa-circle-info"></i> Instructions:</p>
+                    <p class="text-justify">Welcome to Lab 8: Determination of Sweetener in Chewing Gum!! Please fill out your name and class period. Please type in the name of the chewing gum. Once it is completed by you, please click "Next" or hit the "Pre-Lab" tab to move to the next step.</p>
+                </div>
+
+                <section class="grid grid-cols-1 md:grid-cols-2 gap-8 border-l-8 border-blue-600 pl-8 py-6 bg-gray-50 rounded">
+                    <div>
+                        <label class="block text-xl font-bold text-gray-700 mb-2">Name</label>
+                        <input type="text" id="studentName" placeholder="Enter your full name" class="p-4 border rounded w-full bg-white text-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xl font-bold text-gray-700 mb-2">Class Period / Date</label>
+                        <input type="text" id="classPeriod" placeholder="e.g., Period 3 / Oct 24" class="p-4 border rounded w-full bg-white text-xl">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xl font-bold text-gray-700 mb-2">Name of Chewing Gum</label>
+                        <input type="text" id="gumName" placeholder="e.g. Bubble Yum" class="p-4 border rounded w-full bg-white text-xl">
+                    </div>
+                </section>
+            </div>
+
+            <!-- TAB: Part 1 -->
+            <div id="tab-part1" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-blue-800 border-b pb-3 mb-6">Pre-Lab: Questions</h2>
+                <div class="space-y-8">
+                    <div>
+                        <label class="font-bold text-xl block mb-2">1. Define a mole in chemistry.</label>
+                        <input id="preLabQ1" class="w-full p-4 border rounded bg-gray-50 text-xl">
+                    </div>
+                    <div>
+                        <label class="font-bold text-xl block mb-2">2. Define Avogadro's Number.</label>
+                        <input id="preLabQ2" class="w-full p-4 border rounded bg-gray-50 text-xl">
+                    </div>
+                    <div>
+                        <label class="font-bold text-xl block mb-2">3. Define Molar Mass & its units.</label>
+                        <input id="preLabQ3" class="w-full p-4 border rounded bg-gray-50 text-xl">
+                    </div>
+                    
+                    <div class="p-6 bg-blue-50 rounded border border-blue-200">
+                        <label class="font-bold text-xl block mb-3">4. Calculate Molar Mass of Sweetener</label>
+                        <p class="text-lg text-gray-600 mb-3 no-print">Select your sweetener below. The formula and table will update automatically.</p>
+                        <select id="sweetener-select" onchange="updateSweetenerInfo()" class="w-full md:w-3/4 p-4 border rounded mb-6 font-bold text-blue-800 text-2xl">
+                            <option value="sucrose">Sucrose (Table Sugar)</option>
+                            <option value="xylitol">Xylitol</option>
+                            <option value="sorbitol">Sorbitol</option>
+                            <option value="aspartame">Aspartame</option>
+                            <option value="mannitol">Mannitol</option>
+                        </select>
+                        <p class="text-3xl text-blue-700 font-bold mb-6 bg-white p-4 rounded inline-block shadow-sm" id="formula-display" style="font-family: Cambria, serif;"></p>
+                        
+                        <!-- Element Breakdown Table -->
+                        <div id="element-breakdown" class="space-y-4 mb-8">
+                            <!-- JS Injects Rows Here -->
+                        </div>
+                        
+                        <div class="flex items-center gap-4 border-t-2 border-gray-300 pt-6 mt-4 bg-gray-100 p-4 rounded justify-center">
+                            <span class="font-bold text-gray-800 text-xl pt-4">Final Molar Mass:</span>
+                            <div class="flex flex-col items-center">
+                                <span class="text-sm font-bold text-gray-500 mb-1 uppercase tracking-wide">Total Mass</span>
+                                <input type="number" id="molarMassInput" class="w-48 p-3 border rounded font-bold text-blue-900 text-xl text-center">
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <span class="text-sm font-bold text-gray-500 mb-1 uppercase tracking-wide">Unit</span>
+                                <input type="text" id="molarMassUnit" class="w-32 p-3 border rounded text-center text-lg">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Part 2 -->
+            <div id="tab-part2" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-blue-800 border-b pb-3 mb-6">Hypothesis, Variables, and Observations</h2>
+                <div class="space-y-8">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-3 text-2xl">Hypothesis</label>
+                        <p class="text-lg text-gray-500 mb-2">Predict the amount of sweetener (in grams) in 5 pieces of gum.</p>
+                        <textarea id="hypothesis" class="w-full p-4 border rounded h-40 bg-gray-50 text-xl" placeholder="If I chew 5 pieces of gum, then the mass will decrease by... because..."></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-3 text-2xl">Independent Variable</label>
+                            <input id="indVar" type="text" placeholder="Variable..." class="w-full p-3 border rounded bg-gray-50 text-xl">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-3 text-2xl">Dependent Variable</label>
+                            <input id="depVar" type="text" placeholder="Variable..." class="w-full p-3 border rounded bg-gray-50 text-xl">
+                        </div>
+                    </div>
+
+                    <!-- New: Observations Before Experiment -->
+                    <div class="mt-8 bg-gray-50 p-6 rounded border">
+                        <h3 class="font-bold text-gray-700 mb-4 border-b pb-2 text-2xl">Qualitative Observations (Before Experiment)</h3>
+                        <p class="text-base text-gray-500 mb-3 no-print">List 5 physical properties of the gum before chewing.</p>
+                        <div id="obs-before-container" class="space-y-4"></div>
+                    </div>
+
+                    <!-- Virtual Data Source Part 2 -->
+                    <div id="virtual-data-source-part2" class="hidden bg-purple-50 p-6 rounded border border-purple-200 mt-6 text-lg no-print">
+                        <h4 class="font-bold text-purple-800 mb-3 text-2xl"><i class="fa-solid fa-eye"></i> Virtual Lab Observations Source</h4>
+                        <p><strong>Before:</strong> Rectangular block, powdery surface, strong strawberry scent, hard texture, dry.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Part 3 -->
+            <div id="tab-part3" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-green-800 border-b pb-3 mb-6">Collection of Data</h2>
+                
+                <!-- Balance Simulation -->
+                <div id="virtual-lab-area" class="hidden p-8 bg-white rounded-xl border-2 border-dashed border-gray-300 text-center mb-10 shadow-sm no-print">
+                    <h3 class="font-bold text-gray-500 mb-6 text-2xl">🧪 Virtual Balance Simulation</h3>
+                    <div class="flex flex-wrap justify-center gap-6 items-center">
+                        <button onclick="runSim('before')" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded shadow transition text-lg">1. Weigh Before</button>
+                        <i class="fa-solid fa-arrow-right text-gray-300 text-2xl"></i>
+                        <button onclick="runSim('chew')" id="btn-chew" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded shadow transition disabled:opacity-50 text-lg" disabled>2. Chew (20m)</button>
+                        <i class="fa-solid fa-arrow-right text-gray-300 text-2xl"></i>
+                        <button onclick="runSim('after')" id="btn-after" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded shadow transition disabled:opacity-50 text-lg" disabled>3. Weigh After</button>
+                    </div>
+                    <div class="mt-6 p-4 bg-gray-100 rounded inline-block min-w-[250px]">
+                        <p id="sim-readout" class="font-mono font-bold text-4xl text-blue-700">0.000 g</p>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="mb-10">
+                    <h3 class="font-bold text-gray-700 mb-4 text-2xl border-b pb-2">Quantitative Data (Mass)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse border border-gray-300 text-lg">
+                            <tr class="bg-gray-100">
+                                <th class="border p-4 text-left">Measurement</th>
+                                <th class="border p-4 text-center">Value</th>
+                                <th class="border p-4 text-center">Unit</th>
+                            </tr>
+                            <tr>
+                                <td class="border p-4 font-semibold">Mass of Gum Before Chewing (5 sticks)</td>
+                                <td class="border p-4"><input id="massBefore" type="number" class="w-full text-center p-2 bg-yellow-50 font-bold text-xl" placeholder="0.000"></td>
+                                <td class="border p-4 text-center text-gray-500">g</td>
+                            </tr>
+                            <tr>
+                                <td class="border p-4 font-semibold">Mass of Gum After Chewing</td>
+                                <td class="border p-4"><input id="massAfter" type="number" class="w-full text-center p-2 bg-yellow-50 font-bold text-xl" placeholder="0.000"></td>
+                                <td class="border p-4 text-center text-gray-500">g</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Virtual Data Source Part 3 (Moved Here) -->
+                <div id="virtual-data-source-part3" class="hidden bg-purple-50 p-6 rounded border border-purple-200 mb-8 text-lg no-print">
+                    <h4 class="font-bold text-purple-800 mb-3 text-2xl"><i class="fa-solid fa-eye"></i> Virtual Lab Observations Source</h4>
+                    <p><strong>After:</strong> Irregular malleable blob, dark pink color, sticky/soft texture, wet/shiny surface, smaller volume.</p>
+                </div>
+
+                <!-- Observations After -->
+                <div>
+                    <h3 class="font-bold text-gray-700 mb-4 text-2xl border-b pb-2">Qualitative Observations (After Chewing)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse border border-gray-300 text-lg">
+                            <tr class="bg-gray-100">
+                                <th class="border p-4 text-left w-24">#</th>
+                                <th class="border p-4 text-left">Observation Description</th>
+                            </tr>
+                            <tbody id="obs-after-table-body">
+                                <!-- JS will fill this -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Part 4 -->
+            <div id="tab-part4" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-blue-800 border-b pb-3 mb-6">Calculations</h2>
+                <p class="text-lg italic text-gray-500 mb-8 bg-yellow-50 p-4 rounded border border-yellow-200 text-justify no-print">
+                    <i class="fa-solid fa-circle-info"></i> Instructions: Fill in every box to show your work. Include the <strong>Number</strong>, <strong>Unit</strong> (e.g., g, mol), and <strong>Label</strong> (e.g., Sucrose) for each step.
+                </p>
+
+                <div class="space-y-12" id="calculations-container">
+                    <!-- 1. Mass Diff -->
+                    <div class="calc-box">
+                        <label class="font-bold text-gray-800 block mb-3 text-lg">1. Calculate the mass of the <span class="s-name text-blue-600"></span> in the chewing gum in grams.</label>
+                        <div class="flex gap-3 items-center flex-wrap bg-gray-50 p-6 rounded border" id="c1-inputs">
+                            <!-- JS injects inputs here -->
+                        </div>
+                    </div>
+
+                    <!-- 2. Moles -->
+                    <div class="calc-box">
+                        <label class="font-bold text-gray-800 block mb-3 text-lg">2. Calculate moles of <span class="s-name text-blue-600"></span>.</label>
+                        <div class="railroad-box mb-3">
+                            <div class="rr-col" id="c2-col1"></div>
+                            <div class="rr-col" id="c2-col2"></div>
+                        </div>
+                        <div class="flex gap-2 items-center justify-end" id="c2-res"></div>
+                    </div>
+
+                    <!-- 3. Particles -->
+                    <div class="calc-box">
+                        <label class="font-bold text-gray-800 block mb-3 text-lg">3. Calculate particles of <span class="s-name text-blue-600"></span>.</label>
+                        <div class="railroad-box mb-3">
+                            <div class="rr-col" id="c3-col1"></div>
+                            <div class="rr-col" id="c3-col2"></div>
+                        </div>
+                        <div class="flex gap-2 items-center justify-end" id="c3-res"></div>
+                    </div>
+
+                    <!-- 4. Percent -->
+                    <div class="calc-box">
+                        <label class="font-bold text-gray-800 block mb-3 text-lg">4. Calculate Mass Percent of <span class="s-name text-blue-600"></span>.</label>
+                        <div class="flex gap-3 items-center flex-wrap bg-gray-50 p-6 rounded border" id="c4-inputs"></div>
+                    </div>
+
+                    <!-- 5. Calories -->
+                    <div class="calc-box">
+                        <label class="font-bold text-gray-800 block mb-3 text-lg">5. Calculate total Calories consumed. (4 Calories = 1 g <span class="s-name"></span>)</label>
+                        <div class="railroad-box mb-3">
+                            <div class="rr-col" id="c5-col1"></div>
+                            <div class="rr-col" id="c5-col2"></div>
+                        </div>
+                        <div class="flex gap-2 items-center justify-end" id="c5-res"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Part 5 -->
+            <div id="tab-part5" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-blue-800 border-b pb-3 mb-6">Part 5: Analysis & Conclusion</h2>
+                <div class="space-y-8">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-3 text-xl">Based on the amount of <span class="s-name text-blue-600">sugar</span>, would you continue to chew this gum?</label>
+                        <textarea id="analysisQ1" class="w-full p-4 border rounded h-32 bg-gray-50 text-xl"></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-3 text-xl">Research Comparison: Find a drink/snack with similar <span class="s-name text-blue-600">sugar</span> content. How do they compare?</label>
+                        <textarea id="research-area" class="w-full p-4 border rounded h-32 bg-gray-50 text-xl" placeholder="Item Name: ... Sugar amount: ... Comparison: ..."></textarea>
+                    </div>
+                    <div class="bg-purple-50 p-6 rounded border border-purple-200">
+                        <label class="block font-bold text-purple-900 mb-3 text-xl">Conclusion (5+ Sentences)</label>
+                        <p class="text-lg text-purple-700 mb-3 no-print">Summarize findings, check hypothesis, discuss error.</p>
+                        <textarea id="conclusion" class="w-full p-4 border rounded h-48 bg-white shadow-inner text-xl"></textarea>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer Navigation (Prev/Next) -->
+        <div id="tab-footer-nav" class="mt-6 flex justify-between no-print">
+            <button onclick="changeTab(-1)" class="bg-gray-300 text-gray-700 px-8 py-3 rounded hover:bg-gray-400 font-bold text-lg" id="btn-prev" disabled>Previous</button>
+            <button onclick="changeTab(1)" class="bg-blue-600 text-white px-8 py-3 rounded hover:bg-blue-700 font-bold text-lg" id="btn-next">Next</button>
+        </div>
+
+        <!-- Global Footer Actions -->
+        <div class="mt-12 flex flex-col md:flex-row justify-center gap-6 no-print pb-16 border-t pt-8">
+            <button onclick="handlePrint()" class="bg-gray-800 text-white px-8 py-3 rounded shadow-lg flex items-center gap-3 hover:bg-gray-900 text-lg">
+                <i class="fa-solid fa-print"></i> Print / Save PDF
+            </button>
+        </div>
+    </div>
+
+<script>
+    // --- Data & State ---
+    let mode = 'inperson';
+    let currentTab = 0;
+    const tabs = ['tab-intro', 'tab-part1', 'tab-part2', 'tab-part3', 'tab-part4', 'tab-part5'];
+    
+    const swData = {
+        sucrose: { n:"Sucrose", f:"C<sub>12</sub>H<sub>22</sub>O<sub>11</sub>", mm: 342.297, elems: [ {n:"C",w:12.011}, {n:"H",w:1.008}, {n:"O",w:15.999} ] },
+        xylitol: { n:"Xylitol", f:"C<sub>5</sub>H<sub>12</sub>O<sub>5</sub>", mm: 152.15, elems: [ {n:"C",w:12.011}, {n:"H",w:1.008}, {n:"O",w:15.999} ] },
+        sorbitol: { n:"Sorbitol", f:"C<sub>6</sub>H<sub>14</sub>O<sub>6</sub>", mm: 182.17, elems: [ {n:"C",w:12.011}, {n:"H",w:1.008}, {n:"O",w:15.999} ] },
+        aspartame: { n:"Aspartame", f:"C<sub>14</sub>H<sub>18</sub>N<sub>2</sub>O<sub>5</sub>", mm: 294.3, elems: [ {n:"C",w:12.011}, {n:"H",w:1.008}, {n:"N",w:14.007}, {n:"O",w:15.999} ] },
+        mannitol: { n:"Mannitol", f:"C<sub>6</sub>H<sub>14</sub>O<sub>6</sub>", mm: 182.17, elems: [ {n:"C",w:12.011}, {n:"H",w:1.008}, {n:"O",w:15.999} ] }
+    };
+    
+    let simMassBefore = (Math.random()*3 + 13).toFixed(3);
+    let simMassAfter = (parseFloat(simMassBefore) * (0.3 + Math.random()*0.1)).toFixed(3);
+
+    // --- Init ---
+    function init() {
+        // Prevent double init
+        if(document.getElementById('obs-before-container').children.length > 0) return;
+
+        // Build Observation Inputs Part 2 (Before)
+        for(let i=0; i<5; i++) {
+            document.getElementById('obs-before-container').innerHTML += `<input class="obs-in obs-in-before w-full border-b p-2 outline-none focus:border-blue-500 bg-transparent text-xl" placeholder="Observation ${i+1}">`;
+        }
+
+        // Build Observation Table Rows Part 3 (After)
+        let obsTableHTML = '';
+        for(let i=0; i<5; i++) {
+            obsTableHTML += `
+                <tr>
+                    <td class="border p-4 text-center font-bold text-gray-600">${i+1}</td>
+                    <td class="border p-4"><input class="obs-in obs-in-after w-full p-2 outline-none focus:border-blue-500 bg-transparent text-xl" placeholder="Observation ${i+1}"></td>
+                </tr>
+            `;
+        }
+        document.getElementById('obs-after-table-body').innerHTML = obsTableHTML;
+
+        // Build Calc 1 Inputs
+        buildInputGroup('c1-inputs', ['Mass', 'Unit', 'Label', '-', 'Mass', 'Unit', 'Label', '=', 'Result', 'Unit', 'Label']);
+        // Build Calc 2
+        buildRRCol('c2-col1', true); buildRRCol('c2-col2', false);
+        buildInputGroup('c2-res', ['Moles', 'Unit', 'Label']);
+        // Calc 3
+        buildRRCol('c3-col1', true); buildRRCol('c3-col2', false, true); // true for sci not input
+        // Custom Result for Calc 3 (Sci Not)
+        document.getElementById('c3-res').innerHTML = `
+            <span class="font-bold text-2xl mr-3">=</span>
+            <input class="rr-input w-28" placeholder="Coeff"> <span class="font-bold font-mono mx-2 text-xl">x10</span> 
+            <input class="rr-input w-16 relative -top-3 text-lg" placeholder="Exp"> 
+            <input class="rr-unit" placeholder="Unit"> <input class="rr-label" placeholder="Label">
+        `;
+        // Calc 4
+        document.getElementById('c4-inputs').innerHTML = `
+            <span class="text-4xl text-gray-400">(</span><div class="flex flex-col gap-2 items-center"><div class="flex gap-1"><input class="rr-input w-28" placeholder="Part"><input class="rr-unit" placeholder="U"><input class="rr-label" placeholder="L"></div><div class="w-full h-px bg-gray-800"></div><div class="flex gap-1"><input class="rr-input w-28" placeholder="Whole"><input class="rr-unit" placeholder="U"><input class="rr-label" placeholder="L"></div></div><span class="text-4xl text-gray-400">)</span> 
+            <span class="font-bold text-xl mx-3">x 100 =</span> 
+            <input class="rr-input w-28" placeholder="Result"> <span class="font-bold text-xl">%</span> <input class="rr-label" placeholder="Label">
+        `;
+        // Calc 5
+        buildRRCol('c5-col1', true); buildRRCol('c5-col2', false);
+        buildInputGroup('c5-res', ['Cals', 'Unit']); // No label for cals
+
+        updateSweetenerInfo();
+        switchTab('tab-intro'); // Start at intro
+    }
+
+    function buildInputGroup(id, placeholders) {
+        const el = document.getElementById(id);
+        placeholders.forEach(p => {
+            if(['-','=','x10'].includes(p)) el.innerHTML += `<span class="font-bold text-3xl mx-2 text-blue-900">${p}</span>`;
+            else if (p === 'Unit') el.innerHTML += `<input class="rr-unit" placeholder="Unit">`;
+            else if (p === 'Label') el.innerHTML += `<input class="rr-label" placeholder="Label">`;
+            else el.innerHTML += `<input class="rr-input w-32" placeholder="${p}">`;
+        });
+    }
+
+    function buildRRCol(id, isStart, useSci=false) {
+        const el = document.getElementById(id);
+        let topHtml = `<div class="flex gap-1 w-full px-1 justify-center"><input class="rr-input" placeholder="${isStart?'Mass':'1'}"><input class="rr-unit" placeholder="Unit"><input class="rr-label" placeholder="Label"></div>`;
+        
+        if(useSci) { // Avogadro slot
+             topHtml = `<div class="flex gap-1 w-full px-1 justify-center items-center"><input class="rr-input w-20 text-lg" placeholder="6.02"><span class="text-lg font-bold font-mono">x10</span><input class="rr-input w-12 text-sm -mt-3" placeholder="23"><input class="rr-unit" placeholder="Unit"><input class="rr-label" placeholder="Label"></div>`;
+        }
+
+        const botHtml = isStart ? `<div class="bg-gray-100 w-full h-full"></div>` : `<div class="flex gap-1 w-full px-1 justify-center"><input class="rr-input" placeholder="Val"><input class="rr-unit" placeholder="Unit"><input class="rr-label" placeholder="Label"></div>`;
+        
+        el.innerHTML = `<div class="rr-cell rr-top">${topHtml}</div><div class="rr-cell">${botHtml}</div>`;
+    }
+
+    // --- Navigation Logic ---
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.remove('hidden');
+        document.getElementById('btn-'+tabId).classList.add('active');
+        currentTab = tabs.indexOf(tabId);
+        document.getElementById('btn-prev').disabled = (currentTab === 0);
+        document.getElementById('btn-next').disabled = (currentTab === tabs.length - 1);
+        window.scrollTo(0, 0);
+    }
+
+    function changeTab(dir) {
+        const newIndex = currentTab + dir;
+        if(newIndex >= 0 && newIndex < tabs.length) switchTab(tabs[newIndex]);
+    }
+
+    function enterLab(m) {
+        mode = m;
+        document.getElementById('landing-screen').classList.add('hidden');
+        document.getElementById('lab-report').classList.remove('hidden');
+        document.getElementById('mode-badge').innerText = mode === 'virtual' ? 'Virtual Mode' : 'In-Person Mode';
+        const vOnly = document.querySelectorAll('#virtual-lab-area, #virtual-data-source-part2, #virtual-data-source-part3, #virtual-lock-msg');
+        vOnly.forEach(el => el.classList.toggle('hidden', mode !== 'virtual'));
+        const swSel = document.getElementById('sweetener-select');
+        if(mode === 'virtual') { swSel.value = 'sucrose'; swSel.disabled = true; updateSweetenerInfo(); } 
+        else { swSel.disabled = false; }
+    }
+
+    function updateSweetenerInfo() {
+        const key = document.getElementById('sweetener-select').value;
+        const s = swData[key];
+        document.querySelectorAll('.s-name').forEach(el => el.innerText = s.n);
+        document.getElementById('formula-display').innerHTML = s.f;
+        const researchTextarea = document.getElementById('research-area');
+        if(researchTextarea) researchTextarea.placeholder = `Item Name: ... ${s.n} amount: ... Comparison: ...`;
+
+        let html = `<div class="grid grid-cols-12 gap-2 font-bold text-xl bg-gray-100 p-3 text-center rounded-t border-b-2 border-gray-300">
+            <div class="col-span-1 text-left pl-3">Element</div>
+            <div class="col-span-4">Atomic Mass</div>
+            <div class="col-span-1"></div>
+            <div class="col-span-1"># Atoms</div>
+            <div class="col-span-1"></div>
+            <div class="col-span-4">Total</div>
+        </div>`;
+        s.elems.forEach(e => {
+            html += `<div class="grid grid-cols-12 gap-2 items-center mt-2 text-xl border-b pb-2">
+                <div class="col-span-1 font-bold pl-3 text-2xl">${e.n}</div>
+                <div class="col-span-4 flex flex-col items-center">
+                    <span class="text-sm font-bold text-gray-500 mb-1 uppercase tracking-wide w-full text-center">Atomic Mass</span>
+                    <div class="flex w-full"><input class="border w-full p-2 rounded text-center text-xl" type="number" step="0.001"><input class="border w-24 ml-1 p-2 rounded text-center text-lg" placeholder="Unit"></div>
+                </div>
+                <div class="col-span-1 text-center font-bold text-gray-400 text-2xl pt-4">x</div>
+                <div class="col-span-1 flex flex-col items-center">
+                    <span class="text-sm font-bold text-gray-500 mb-1 uppercase tracking-wide"># Atoms</span>
+                    <input class="border w-full p-2 text-center rounded text-xl" type="number">
+                </div>
+                <div class="col-span-1 text-center font-bold text-gray-400 text-2xl pt-4">=</div>
+                <div class="col-span-4 flex flex-col items-center">
+                    <span class="text-sm font-bold text-gray-500 mb-1 uppercase tracking-wide">Total Mass</span>
+                    <div class="flex w-full"><input class="border w-full p-2 font-bold rounded text-center text-xl" type="number" step="0.001"><input class="border w-24 ml-1 p-2 font-bold rounded text-center text-lg" placeholder="Unit"></div>
+                </div>
+            </div>`;
+        });
+        document.getElementById('element-breakdown').innerHTML = html;
+    }
+
+    function runSim(stage) {
+        const read = document.getElementById('sim-readout');
+        read.innerText = "Measuring...";
+        setTimeout(() => {
+            if(stage === 'before') {
+                read.innerText = simMassBefore + " g";
+                document.getElementById('btn-chew').disabled = false;
+            } else if (stage === 'chew') {
+                read.innerText = "Chewing...";
+                setTimeout(() => { read.innerText = "Done."; document.getElementById('btn-after').disabled = false; }, 1000);
+            } else {
+                read.innerText = simMassAfter + " g";
+            }
+        }, 500);
+    }
+
+    // --- REVISED PRINT FUNCTION ---
+    function handlePrint() {
+        // 1. Snapshot all inputs directly into a cloned container
+        const reportClone = document.getElementById('lab-report').cloneNode(true);
+        
+        // Remove non-printing elements from clone
+        reportClone.querySelectorAll('.no-print, button, #tabs-nav, #tab-footer-nav').forEach(el => el.remove());
+        reportClone.querySelectorAll('#virtual-lab-area, #virtual-data-source-part2, #virtual-data-source-part3').forEach(el => el.remove());
+
+        // Make all tabs visible
+        reportClone.querySelectorAll('.tab-content').forEach(el => {
+            el.classList.remove('hidden');
+            el.style.display = 'block';
+            el.style.marginBottom = '20px';
+            el.style.borderBottom = '1px solid #ccc';
+            el.style.paddingBottom = '20px';
+        });
+
+        // 2. Transfer values from real DOM to clone
+        const realInputs = document.querySelectorAll('input, textarea, select');
+        const cloneInputs = reportClone.querySelectorAll('input, textarea, select');
+        
+        realInputs.forEach((real, i) => {
+            if (cloneInputs[i]) {
+                const cloneEl = cloneInputs[i];
+                if (real.tagName === 'SELECT') {
+                    // Replace select with text span
+                    const span = document.createElement('span');
+                    span.className = "font-bold border-b border-black px-2";
+                    span.textContent = real.options[real.selectedIndex].text;
+                    cloneEl.parentNode.replaceChild(span, cloneEl);
+                } else {
+                    // Replace input/textarea with styled span or div to ensure visibility
+                    const div = document.createElement('div');
+                    div.className = "border-b border-black px-1 py-1 font-mono bg-gray-50";
+                    // reduce size for print version
+                    div.style.fontSize = "11pt"; 
+                    div.textContent = real.value;
+                    div.style.minHeight = "20px";
+                    div.style.display = "inline-block";
+                    div.style.minWidth = "50px";
+                    if(real.tagName === 'TEXTAREA') {
+                        div.style.whiteSpace = "pre-wrap";
+                        div.style.display = "block";
+                        div.style.width = "100%";
+                    }
+                    cloneEl.parentNode.replaceChild(div, cloneEl);
+                }
+            }
+        });
+
+        // 3. Create Print Window with smaller fonts
+        const printWindow = window.open('', '_blank', 'width=900,height=800');
+        if (!printWindow) { alert("Please allow popups."); return; }
+        
+        const html = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Lab Report</title>
+                <script src="https://cdn.tailwindcss.com"><\/script>
+                <style>
+                    body { font-family: Cambria, serif; padding: 20px; font-size: 11pt; }
+                    /* Reduce headings */
+                    h1 { font-size: 18pt; text-align: center; margin-bottom: 15px; font-weight: bold; }
+                    h2 { font-size: 14pt; color: #1e3a8a; border-bottom: 1px solid #ccc; margin-top: 20px; font-weight: bold; }
+                    
+                    /* Override large text classes from the clone */
+                    .text-5xl, .text-4xl, .text-3xl, .text-2xl, .text-xl { font-size: 11pt !important; }
+                    
+                    /* Compact Railroads */
+                    .railroad-box { display: flex; align-items: center; border: 1px solid #000; margin: 5px 0; }
+                    .rr-col { border-right: 1px solid #000; padding: 2px; min-width: 80px; }
+                    .rr-cell { padding: 5px; text-align: center; height: auto; }
+                    
+                    /* Table fixes */
+                    table { width: 100%; border-collapse: collapse; font-size: 11pt; }
+                    th, td { border: 1px solid #000; padding: 4px; text-align: left; }
+                    
+                    .calc-box { margin-bottom: 10px; break-inside: avoid; }
+                    
+                    /* Hide non-print stuff again just in case */
+                    .no-print { display: none !important; }
+                </style>
+            </head>
+            <body>
+                <h1>Lab 8: Sweetener in Gum</h1>
+                ${reportClone.innerHTML}
+            </body>
+            </html>
+        `;
+
+        printWindow.document.open();
+        printWindow.document.write(html);
+        printWindow.document.close();
+        
+        printWindow.onload = function() {
+            setTimeout(() => { printWindow.print(); }, 500);
+        };
+    }
+
+    function fillTestData() {
+        document.getElementById('studentName').value = "Test Student";
+        document.getElementById('massBefore').value = 15.000;
+        document.getElementById('massAfter').value = 5.000;
+        const obs = document.querySelectorAll('.obs-in');
+        obs.forEach((o,i) => o.value = `Observation ${i}`);
+        const inputs = document.getElementById('element-breakdown').querySelectorAll('input');
+        if(inputs.length > 0) {
+            inputs[0].value = 12.011; inputs[1].value = "g/mol"; inputs[2].value = 12; inputs[3].value = 144.132; inputs[4].value = "g/mol";
+            inputs[5].value = 1.008; inputs[6].value = "g/mol"; inputs[7].value = 22; inputs[8].value = 22.176; inputs[9].value = "g/mol";
+            inputs[10].value = 15.999; inputs[11].value = "g/mol"; inputs[12].value = 11; inputs[13].value = 175.989; inputs[14].value = "g/mol";
+        }
+        document.getElementById('molarMassInput').value = 342.297;
+        document.getElementById('molarMassUnit').value = 'g/mol';
+        const c1 = document.getElementById('c1-inputs').querySelectorAll('input');
+        c1[0].value = 15.000; c1[1].value='g'; c1[2].value='gum'; c1[3].value = 5.000; c1[4].value='g'; c1[5].value='gum'; c1[6].value = 10.000; c1[7].value='g'; c1[8].value='Sucrose';
+        const c2r = document.getElementById('c2-res').querySelectorAll('input'); c2r[0].value = 0.029; c2r[1].value='mol'; c2r[2].value='Sucrose';
+        const c3r = document.getElementById('c3-res').querySelectorAll('input'); c3r[0].value = 1.746; c3r[1].value=22; c3r[2].value='particles'; c3r[3].value='Sucrose';
+        const c4 = document.getElementById('c4-inputs').querySelectorAll('input'); c4[0].value=10; c4[3].value=15; c4[6].value=66.67;
+        const c5 = document.getElementById('c5-res').querySelectorAll('input'); c5[0].value=40.000; c5[1].value='cal';
+    }
+
+    init();
+</script>
+</body>
+</html>
